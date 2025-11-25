@@ -1,0 +1,596 @@
+/*
+Invoice Management Dashboard Stylesheet
+
+- CSS Variables: Color palette, spacing, border-radius, shadow, typography scale at top.
+- Filtering: Uses input:checked + .invoices .invoice[data-status] CSS selectors for pure CSS filtering. See comments below for details.
+- Responsive: Mobile-first, breakpoints at 768px (tablet), 1200px (desktop).
+- Print: @media print section for printable invoice.
+- Accessibility: Focus rings, aria attributes, visible states.
+- @supports used for graceful fallback for advanced selectors.
+*/
+
+/* =============================
+  CSS Variables & Base Styles
+============================= */
+:root {
+  /* Color palette */
+  --color-bg: #f8f9fb;
+  --color-surface: #fff;
+  --color-border: #e0e3ea;
+  --color-text: #232336;
+  --color-muted: #6c6e7e;
+  --color-primary: #4f378b;
+  --color-primary-gradient: linear-gradient(90deg, #4f378b 0%, #6d28d9 100%);
+  --color-success: #22c55e;
+  --color-warning: #fbbf24;
+  --color-warning-text: #7c4700;
+  --color-danger: #ef4444;
+  --color-danger-text: #fff;
+  --color-focus: #7c3aed;
+  --color-shadow: rgba(79, 55, 139, 0.08);
+  /* Spacing scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  /* Border radius */
+  --radius: 8px;
+  /* Shadow */
+  --shadow: 0 2px 8px var(--color-shadow);
+  /* Typography */
+  --font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 2rem;
+  --font-size-sm: 0.95rem;
+  --font-size-xs: 0.85rem;
+  --font-weight-bold: 600;
+  --font-weight-normal: 400;
+  --line-height: 1.5;
+  /* Transition */
+  --transition: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+html {
+  box-sizing: border-box;
+  font-size: 16px;
+  background: var(--color-bg);
+}
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+body {
+  font-family: var(--font-family);
+  color: var(--color-text);
+  background: var(--color-bg);
+  margin: 0;
+  min-height: 100vh;
+  line-height: var(--line-height);
+}
+
+/* =============================
+  Layout: Grid & Responsiveness
+============================= */
+.dashboard {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
+}
+@media (min-width: 768px) {
+  .dashboard {
+    grid-template-columns: 260px 1fr;
+    grid-template-rows: auto 1fr auto;
+  }
+}
+@media (min-width: 1200px) {
+  .dashboard {
+    grid-template-columns: 260px 1fr 420px;
+  }
+}
+
+.header {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--color-surface);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+/* =============================
+  Sidebar
+============================= */
+.sidebar {
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  padding: var(--sp-5) var(--sp-4);
+  min-width: 220px;
+  max-width: 320px;
+  transition: transform var(--transition);
+  z-index: 20;
+}
+
+/* Sidebar collapse for mobile */
+.sidebar-toggle {
+  display: inline-block;
+  background: none;
+  border: none;
+  padding: var(--sp-2);
+  margin-right: var(--sp-2);
+  cursor: pointer;
+  border-radius: var(--radius);
+  transition: background var(--transition);
+}
+.sidebar-toggle:focus {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  background: var(--color-bg);
+}
+
+@media (max-width: 767px) {
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    height: 100vh;
+    width: 80vw;
+    max-width: 320px;
+    transform: translateX(-100%);
+    box-shadow: var(--shadow);
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .sidebar[aria-expanded="true"] {
+    transform: translateX(0);
+  }
+  .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(36, 34, 51, 0.18);
+    z-index: 19;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity var(--transition);
+  }
+  .sidebar-overlay[hidden] {
+    display: none;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* =============================
+  Main Content & Invoices List
+============================= */
+.main {
+  background: var(--color-bg);
+  padding: var(--sp-5) var(--sp-4);
+  min-width: 0;
+  position: relative;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--sp-5);
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+.invoices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.invoice {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  transition: box-shadow var(--transition), border-color var(--transition);
+  position: relative;
+}
+.invoice:focus-within,
+.invoice:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 4px 16px rgba(79, 55, 139, 0.12);
+}
+
+.invoice-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.invoice-number {
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-lg);
+  letter-spacing: 0.01em;
+}
+.invoice-client {
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+}
+.invoice-dates {
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
+}
+.invoice-amount {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  margin-top: var(--sp-2);
+}
+
+.status {
+  display: inline-block;
+  padding: 0 var(--sp-3);
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: 2;
+  margin-left: var(--sp-2);
+}
+.status[data-status="paid"] {
+  background: var(--color-success);
+  color: #fff;
+}
+.status[data-status="pending"] {
+  background: var(--color-warning);
+  color: var(--color-warning-text);
+}
+.status[data-status="overdue"] {
+  background: var(--color-danger);
+  color: var(--color-danger-text);
+}
+
+.invoice-actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.invoice-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-2);
+  border-radius: var(--radius);
+  color: var(--color-primary);
+  background: none;
+  border: 1px solid transparent;
+  transition: background var(--transition), border-color var(--transition);
+  text-decoration: none;
+  font-size: var(--font-size-sm);
+}
+.invoice-actions a:focus,
+.invoice-actions a:hover {
+  background: var(--color-bg);
+  border-color: var(--color-primary);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* =============================
+  Invoice Filtering (CSS Only)
+============================= */
+/*
+  Filtering technique:
+  - Each status filter is a checkbox input before the .invoices list.
+  - When a filter is checked, show invoices with matching data-status.
+  - When multiple are checked, show invoices matching any checked status.
+  - When none are checked, show all invoices.
+  - Uses :checked ~ .invoices .invoice[data-status=...] selectors.
+  - Uses :not(:checked) for fallback.
+  - See HTML for input structure.
+  - Requires :has() for empty state (see below).
+*/
+
+/* Hide all invoices by default if any filter is checked */
+.status-filter:checked ~ .invoices .invoice {
+  display: none;
+}
+/* Show invoices matching checked filters */
+#filter-paid:checked ~ .invoices .invoice[data-status="paid"],
+#filter-pending:checked ~ .invoices .invoice[data-status="pending"],
+#filter-overdue:checked ~ .invoices .invoice[data-status="overdue"] {
+  display: flex;
+}
+/* If no filters checked, show all */
+.status-filter:not(:checked)
+  ~ .status-filter:not(:checked)
+  ~ .status-filter:not(:checked)
+  ~ .invoices
+  .invoice,
+.status-filter:not(:checked)
+  ~ .status-filter:not(:checked)
+  ~ .invoices
+  .invoice,
+.status-filter:not(:checked) ~ .invoices .invoice {
+  display: flex;
+}
+
+/* Empty state: show when no invoices visible */
+.invoices:has(.invoice[style*="display: flex;"]) + .empty-state {
+  display: none;
+}
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-6);
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin-top: var(--sp-5);
+  color: var(--color-muted);
+}
+.empty-state .cta {
+  margin-top: var(--sp-4);
+  background: var(--color-primary-gradient);
+  color: #fff;
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--radius);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  transition: background var(--transition), box-shadow var(--transition);
+}
+.empty-state .cta:focus,
+.empty-state .cta:hover {
+  background: var(--color-primary);
+  box-shadow: 0 4px 16px rgba(79, 55, 139, 0.12);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* =============================
+  Invoice Detail Panel
+============================= */
+.detail-panel {
+  background: var(--color-surface);
+  border-left: 1px solid var(--color-border);
+  box-shadow: -2px 0 8px var(--color-shadow);
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 100vw;
+  max-width: 420px;
+  height: 100vh;
+  transform: translateX(100%);
+  transition: transform var(--transition);
+  z-index: 30;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.detail-panel:target,
+.detail-panel[aria-expanded="true"] {
+  transform: translateX(0);
+}
+@media (min-width: 1200px) {
+  .detail-panel {
+    position: static;
+    transform: none;
+    height: auto;
+    box-shadow: none;
+    border-radius: 0;
+    max-width: 100%;
+  }
+}
+.detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-5) var(--sp-5) var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--color-border);
+}
+.detail-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+.detail-close {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-size: var(--font-size-lg);
+  cursor: pointer;
+  border-radius: var(--radius);
+  padding: var(--sp-2);
+  transition: background var(--transition);
+}
+.detail-close:focus,
+.detail-close:hover {
+  background: var(--color-bg);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.detail-content {
+  padding: var(--sp-5);
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+.detail-section {
+  margin-bottom: var(--sp-5);
+}
+.detail-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--sp-3);
+}
+.detail-table th,
+.detail-table td {
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+.detail-table th {
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+}
+.detail-table td {
+  font-size: var(--font-size-sm);
+}
+.detail-summary {
+  margin-top: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-items: flex-end;
+}
+.detail-summary-row {
+  display: flex;
+  gap: var(--sp-3);
+  font-size: var(--font-size-sm);
+}
+.detail-summary-row.total {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+}
+.detail-notes {
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+  margin-top: var(--sp-3);
+}
+
+/* =============================
+  Form Elements & Controls
+============================= */
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+  font-size: inherit;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--color-surface);
+  color: var(--color-text);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+input:focus,
+select:focus,
+textarea:focus,
+button:focus {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-color: var(--color-primary);
+}
+label {
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
+  margin-bottom: var(--sp-1);
+  display: block;
+  font-weight: var(--font-weight-bold);
+}
+
+/* Custom checkboxes and radios */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-primary);
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: var(--sp-2);
+  vertical-align: middle;
+}
+
+/* =============================
+  Utilities
+============================= */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+.visually-hidden {
+  border: 0 !important;
+  clip: rect(0 0 0 0) !important;
+  height: 1px !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  position: absolute !important;
+  width: 1px !important;
+}
+
+/* =============================
+  Print Styles
+============================= */
+@media print {
+  body,
+  html {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .header,
+  .sidebar,
+  .toolbar,
+  .invoice-actions,
+  .empty-state,
+  .sidebar-overlay {
+    display: none !important;
+  }
+  .main,
+  .detail-panel {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .detail-panel {
+    position: static !important;
+    transform: none !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .detail-content {
+    padding: 0 !important;
+  }
+}
+
+/* =============================
+  @supports Fallbacks
+============================= */
+@supports not (selector(:has(*))) {
+  /* Fallback for :has() if not supported: always show empty-state (not ideal, but safe) */
+  .empty-state {
+    display: block !important;
+  }
+}
+
+/* End of styles.css */

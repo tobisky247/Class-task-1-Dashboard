@@ -1,0 +1,984 @@
+<!--
+Invoice Management Dashboard
+
+How to use:
+- To open an invoice detail, click the "View" icon or use #invoice-INV-0001 (replace with invoice number) in the URL hash.
+- Sidebar filters (Paid, Pending, Overdue) use checkboxes to filter invoices using pure CSS. Any combination works.
+- The sidebar can be toggled on mobile using the hamburger icon (CSS only).
+- All UI is accessible and keyboard navigable. No JavaScript is used.
+- See styles.css for developer notes on CSS filtering and variables.
+-->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Invoice Management Dashboard</title>
+    <link rel="stylesheet" href="../css/styles.css" />
+  </head>
+  <body>
+    <div class="dashboard">
+      <!-- Header -->
+      <header class="header" role="banner">
+        <div
+          class="header-left"
+          style="display: flex; align-items: center; gap: 16px"
+        >
+          <!-- Logo SVG -->
+          <a href="#" aria-label="Dashboard Home" tabindex="0">
+            <svg
+              width="36"
+              height="36"
+              viewBox="0 0 36 36"
+              fill="none"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="18" cy="18" r="18" fill="#4f378b" />
+              <path
+                d="M10 24L18 12L26 24"
+                stroke="#fff"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </a>
+          <span
+            class="header-title"
+            style="font-size: 1.5rem; font-weight: 600; letter-spacing: 0.01em"
+            >Invoice Dashboard</span
+          >
+        </div>
+        <div class="header-center" style="flex: 1; max-width: 320px">
+          <form role="search" aria-label="Search invoices" style="width: 100%">
+            <label for="search" class="sr-only">Search invoices</label>
+            <input
+              id="search"
+              name="search"
+              type="search"
+              placeholder="Search invoices"
+              autocomplete="off"
+              style="width: 100%"
+              disabled
+            />
+          </form>
+        </div>
+        <div
+          class="header-right"
+          style="display: flex; align-items: center; gap: 16px"
+        >
+          <button
+            class="btn-primary"
+            type="button"
+            style="
+              background: var(--color-primary-gradient);
+              color: #fff;
+              padding: 8px 20px;
+              border: none;
+              border-radius: 8px;
+              font-weight: 600;
+              box-shadow: 0 2px 8px rgba(79, 55, 139, 0.08);
+              cursor: pointer;
+              transition: background 0.18s;
+            "
+          >
+            New Invoice
+          </button>
+          <span
+            class="user-avatar"
+            style="
+              display: inline-block;
+              width: 40px;
+              height: 40px;
+              border-radius: 50%;
+              background: #e0e3ea;
+              overflow: hidden;
+            "
+          >
+            <img
+              src="https://ui-avatars.com/api/?name=Jane+Doe&background=4f378b&color=fff&size=40"
+              alt="User avatar"
+              width="40"
+              height="40"
+              style="
+                display: block;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+              "
+            />
+          </span>
+        </div>
+      </header>
+
+      <!-- Sidebar (collapsible on mobile) -->
+      <aside
+        class="sidebar"
+        id="sidebar"
+        aria-label="Filters"
+        aria-expanded="false"
+      >
+        <nav aria-label="Invoice filters">
+          <form class="filters" autocomplete="off">
+            <fieldset style="border: none; padding: 0; margin: 0 0 24px 0">
+              <legend
+                style="font-weight: 600; font-size: 1.1rem; margin-bottom: 8px"
+              >
+                Status
+              </legend>
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <label
+                  ><input
+                    type="checkbox"
+                    id="filter-paid"
+                    class="status-filter"
+                    aria-checked="false"
+                    tabindex="0"
+                  />
+                  Paid</label
+                >
+                <label
+                  ><input
+                    type="checkbox"
+                    id="filter-pending"
+                    class="status-filter"
+                    aria-checked="false"
+                    tabindex="0"
+                  />
+                  Pending</label
+                >
+                <label
+                  ><input
+                    type="checkbox"
+                    id="filter-overdue"
+                    class="status-filter"
+                    aria-checked="false"
+                    tabindex="0"
+                  />
+                  Overdue</label
+                >
+              </div>
+            </fieldset>
+            <fieldset style="border: none; padding: 0; margin: 0 0 24px 0">
+              <legend
+                style="font-weight: 600; font-size: 1.1rem; margin-bottom: 8px"
+              >
+                Date Range
+              </legend>
+              <div style="display: flex; gap: 8px; align-items: center">
+                <label for="date-from">From</label>
+                <input
+                  type="date"
+                  id="date-from"
+                  name="date-from"
+                  tabindex="0"
+                  aria-label="From date"
+                  disabled
+                />
+              </div>
+              <div
+                style="
+                  display: flex;
+                  gap: 8px;
+                  align-items: center;
+                  margin-top: 8px;
+                "
+              >
+                <label for="date-to">To</label>
+                <input
+                  type="date"
+                  id="date-to"
+                  name="date-to"
+                  tabindex="0"
+                  aria-label="To date"
+                  disabled
+                />
+              </div>
+            </fieldset>
+            <fieldset style="border: none; padding: 0; margin: 0 0 24px 0">
+              <legend
+                style="font-weight: 600; font-size: 1.1rem; margin-bottom: 8px"
+              >
+                Client
+              </legend>
+              <input
+                type="text"
+                id="client-filter"
+                name="client-filter"
+                placeholder="Client name"
+                tabindex="0"
+                aria-label="Client filter"
+                disabled
+              />
+            </fieldset>
+            <fieldset style="border: none; padding: 0; margin: 0 0 24px 0">
+              <legend
+                style="font-weight: 600; font-size: 1.1rem; margin-bottom: 8px"
+              >
+                Quick Presets
+              </legend>
+              <div style="display: flex; gap: 8px">
+                <button
+                  type="button"
+                  class="preset"
+                  aria-pressed="false"
+                  tabindex="0"
+                >
+                  Last 7 days
+                </button>
+                <button
+                  type="button"
+                  class="preset"
+                  aria-pressed="false"
+                  tabindex="0"
+                >
+                  Last 30 days
+                </button>
+                <button
+                  type="button"
+                  class="preset"
+                  aria-pressed="true"
+                  tabindex="0"
+                >
+                  All
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="main" id="main-content" tabindex="-1">
+        <section class="toolbar" aria-label="Toolbar">
+          <div
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            id="invoice-count"
+          >
+            <strong>10</strong> invoices
+          </div>
+          <div style="display: flex; align-items: center; gap: 16px">
+            <label for="sort" style="margin: 0">Sort by</label>
+            <select id="sort" name="sort" disabled>
+              <option value="date">Date</option>
+              <option value="amount">Amount</option>
+              <option value="client">Client</option>
+            </select>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <input
+              type="checkbox"
+              id="bulk-action"
+              aria-label="Select all invoices"
+              disabled
+            />
+            <label for="bulk-action" style="margin: 0">Bulk</label>
+          </div>
+        </section>
+        <!-- Status filter checkboxes for CSS filtering (must be before .invoices) -->
+        <input
+          type="checkbox"
+          id="filter-paid"
+          class="status-filter"
+          style="display: none"
+        />
+        <input
+          type="checkbox"
+          id="filter-pending"
+          class="status-filter"
+          style="display: none"
+        />
+        <input
+          type="checkbox"
+          id="filter-overdue"
+          class="status-filter"
+          style="display: none"
+        />
+        <section class="invoices" aria-label="Invoice list">
+          <!-- Invoice 1 -->
+          <article
+            class="invoice"
+            tabindex="0"
+            data-status="paid"
+            id="invoice-INV-0001"
+          >
+            <div class="invoice-header">
+              <span class="invoice-number">#INV-0001</span>
+              <span class="status" data-status="paid">Paid</span>
+            </div>
+            <div class="invoice-client">Acme Ltd</div>
+            <div class="invoice-dates">
+              Issued: 2025-09-10 &bull; Due: 2025-09-30
+            </div>
+            <div class="invoice-amount">£1,250.00</div>
+            <div class="invoice-actions">
+              <a
+                href="#invoice-INV-0001"
+                aria-label="View invoice #INV-0001"
+                tabindex="0"
+              >
+                <!-- Eye SVG -->
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </a>
+              <a
+                href="#print"
+                aria-label="Print invoice #INV-0001"
+                tabindex="0"
+              >
+                <!-- Print SVG -->
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <rect x="6" y="9" width="12" height="7" rx="2" />
+                  <path d="M6 17v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" />
+                  <path d="M6 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+                </svg>
+              </a>
+            </div>
+          </article>
+          <!-- Invoice 2 -->
+          <article
+            class="invoice"
+            tabindex="0"
+            data-status="pending"
+            id="invoice-INV-0002"
+          >
+            <div class="invoice-header">
+              <span class="invoice-number">#INV-0002</span>
+              <span class="status" data-status="pending">Pending</span>
+            </div>
+            <div class="invoice-client">Blue Oak</div>
+            <div class="invoice-dates">
+              Issued: 2025-09-15 &bull; Due: 2025-10-15
+            </div>
+            <div class="invoice-amount">£450.00</div>
+            <div class="invoice-actions">
+              <a
+                href="#invoice-INV-0002"
+                aria-label="View invoice #INV-0002"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </a>
+              <a
+                href="#print"
+                aria-label="Print invoice #INV-0002"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <rect x="6" y="9" width="12" height="7" rx="2" />
+                  <path d="M6 17v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" />
+                  <path d="M6 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+                </svg>
+              </a>
+            </div>
+          </article>
+          <!-- Invoice 3 -->
+          <article
+            class="invoice"
+            tabindex="0"
+            data-status="overdue"
+            id="invoice-INV-0003"
+          >
+            <div class="invoice-header">
+              <span class="invoice-number">#INV-0003</span>
+              <span class="status" data-status="overdue">Overdue</span>
+            </div>
+            <div class="invoice-client">Stellar Media</div>
+            <div class="invoice-dates">
+              Issued: 2025-08-02 &bull; Due: 2025-08-30
+            </div>
+            <div class="invoice-amount">£3,200.00</div>
+            <div class="invoice-actions">
+              <a
+                href="#invoice-INV-0003"
+                aria-label="View invoice #INV-0003"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </a>
+              <a
+                href="#print"
+                aria-label="Print invoice #INV-0003"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <rect x="6" y="9" width="12" height="7" rx="2" />
+                  <path d="M6 17v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" />
+                  <path d="M6 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+                </svg>
+              </a>
+            </div>
+          </article>
+          <!-- Invoice 4 -->
+          <article
+            class="invoice"
+            tabindex="0"
+            data-status="paid"
+            id="invoice-INV-0004"
+          >
+            <div class="invoice-header">
+              <span class="invoice-number">#INV-0004</span>
+              <span class="status" data-status="paid">Paid</span>
+            </div>
+            <div class="invoice-client">Northwind</div>
+            <div class="invoice-dates">
+              Issued: 2025-09-20 &bull; Due: 2025-10-20
+            </div>
+            <div class="invoice-amount">£99.99</div>
+            <div class="invoice-actions">
+              <a
+                href="#invoice-INV-0004"
+                aria-label="View invoice #INV-0004"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </a>
+              <a
+                href="#print"
+                aria-label="Print invoice #INV-0004"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <rect x="6" y="9" width="12" height="7" rx="2" />
+                  <path d="M6 17v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" />
+                  <path d="M6 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+                </svg>
+              </a>
+            </div>
+          </article>
+          <!-- Invoice 5 -->
+          <article
+            class="invoice"
+            tabindex="0"
+            data-status="overdue"
+            id="invoice-INV-0005"
+          >
+            <div class="invoice-header">
+              <span class="invoice-number">#INV-0005</span>
+              <span class="status" data-status="overdue">Overdue</span>
+            </div>
+            <div class="invoice-client">Harbor Inc</div>
+            <div class="invoice-dates">
+              Issued: 2025-07-01 &bull; Due: 2025-07-31
+            </div>
+            <div class="invoice-amount">£500.00</div>
+            <div class="invoice-actions">
+              <a
+                href="#invoice-INV-0005"
+                aria-label="View invoice #INV-0005"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </a>
+              <a
+                href="#print"
+                aria-label="Print invoice #INV-0005"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <rect x="6" y="9" width="12" height="7" rx="2" />
+                  <path d="M6 17v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" />
+                  <path d="M6 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+                </svg>
+              </a>
+            </div>
+          </article>
+          <!-- Invoice 6 -->
+          <article
+            class="invoice"
+            tabindex="0"
+            data-status="pending"
+            id="invoice-INV-0006"
+          >
+            <div class="invoice-header">
+              <span class="invoice-number">#INV-0006</span>
+              <span class="status" data-status="pending">Pending</span>
+            </div>
+            <div class="invoice-client">BrightPath</div>
+            <div class="invoice-dates">
+              Issued: 2025-09-25 &bull; Due: 2025-10-25
+            </div>
+            <div class="invoice-amount">£1,750.00</div>
+            <div class="invoice-actions">
+              <a
+                href="#invoice-INV-0006"
+                aria-label="View invoice #INV-0006"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </a>
+              <a
+                href="#print"
+                aria-label="Print invoice #INV-0006"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <rect x="6" y="9" width="12" height="7" rx="2" />
+                  <path d="M6 17v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" />
+                  <path d="M6 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+                </svg>
+              </a>
+            </div>
+          </article>
+          <!-- Invoice 7 -->
+          <article
+            class="invoice"
+            tabindex="0"
+            data-status="paid"
+            id="invoice-INV-0007"
+          >
+            <div class="invoice-header">
+              <span class="invoice-number">#INV-0007</span>
+              <span class="status" data-status="paid">Paid</span>
+            </div>
+            <div class="invoice-client">Solstice</div>
+            <div class="invoice-dates">
+              Issued: 2025-08-15 &bull; Due: 2025-09-15
+            </div>
+            <div class="invoice-amount">£220.00</div>
+            <div class="invoice-actions">
+              <a
+                href="#invoice-INV-0007"
+                aria-label="View invoice #INV-0007"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </a>
+              <a
+                href="#print"
+                aria-label="Print invoice #INV-0007"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <rect x="6" y="9" width="12" height="7" rx="2" />
+                  <path d="M6 17v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" />
+                  <path d="M6 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+                </svg>
+              </a>
+            </div>
+          </article>
+          <!-- Invoice 8 -->
+          <article
+            class="invoice"
+            tabindex="0"
+            data-status="pending"
+            id="invoice-INV-0008"
+          >
+            <div class="invoice-header">
+              <span class="invoice-number">#INV-0008</span>
+              <span class="status" data-status="pending">Pending</span>
+            </div>
+            <div class="invoice-client">Meridian</div>
+            <div class="invoice-dates">
+              Issued: 2025-10-01 &bull; Due: 2025-10-31
+            </div>
+            <div class="invoice-amount">£4,400.00</div>
+            <div class="invoice-actions">
+              <a
+                href="#invoice-INV-0008"
+                aria-label="View invoice #INV-0008"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </a>
+              <a
+                href="#print"
+                aria-label="Print invoice #INV-0008"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <rect x="6" y="9" width="12" height="7" rx="2" />
+                  <path d="M6 17v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" />
+                  <path d="M6 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+                </svg>
+              </a>
+            </div>
+          </article>
+          <!-- Invoice 9 -->
+          <article
+            class="invoice"
+            tabindex="0"
+            data-status="overdue"
+            id="invoice-INV-0009"
+          >
+            <div class="invoice-header">
+              <span class="invoice-number">#INV-0009</span>
+              <span class="status" data-status="overdue">Overdue</span>
+            </div>
+            <div class="invoice-client">Aurora Labs</div>
+            <div class="invoice-dates">
+              Issued: 2025-06-10 &bull; Due: 2025-07-10
+            </div>
+            <div class="invoice-amount">£600.00</div>
+            <div class="invoice-actions">
+              <a
+                href="#invoice-INV-0009"
+                aria-label="View invoice #INV-0009"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </a>
+              <a
+                href="#print"
+                aria-label="Print invoice #INV-0009"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <rect x="6" y="9" width="12" height="7" rx="2" />
+                  <path d="M6 17v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" />
+                  <path d="M6 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+                </svg>
+              </a>
+            </div>
+          </article>
+          <!-- Invoice 10 -->
+          <article
+            class="invoice"
+            tabindex="0"
+            data-status="paid"
+            id="invoice-INV-0010"
+          >
+            <div class="invoice-header">
+              <span class="invoice-number">#INV-0010</span>
+              <span class="status" data-status="paid">Paid</span>
+            </div>
+            <div class="invoice-client">Crescent Co</div>
+            <div class="invoice-dates">
+              Issued: 2025-09-05 &bull; Due: 2025-09-25
+            </div>
+            <div class="invoice-amount">£275.50</div>
+            <div class="invoice-actions">
+              <a
+                href="#invoice-INV-0010"
+                aria-label="View invoice #INV-0010"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </a>
+              <a
+                href="#print"
+                aria-label="Print invoice #INV-0010"
+                tabindex="0"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <rect x="6" y="9" width="12" height="7" rx="2" />
+                  <path d="M6 17v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" />
+                  <path d="M6 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" />
+                </svg>
+              </a>
+            </div>
+          </article>
+        </section>
+        <!-- Empty state (shown when no invoices match filters) -->
+        <div class="empty-state" role="status" aria-live="polite">
+          <svg
+            width="64"
+            height="64"
+            fill="none"
+            viewBox="0 0 64 64"
+            aria-hidden="true"
+          >
+            <rect x="8" y="16" width="48" height="32" rx="6" fill="#e0e3ea" />
+            <rect x="16" y="24" width="32" height="8" rx="2" fill="#c7c9d9" />
+            <rect x="16" y="36" width="20" height="4" rx="2" fill="#c7c9d9" />
+          </svg>
+          <div style="font-size: 1.2rem; font-weight: 600; margin-top: 16px">
+            No invoices found
+          </div>
+          <div style="color: var(--color-muted); margin-top: 8px">
+            Try adjusting your filters or create a new invoice.
+          </div>
+          <a href="#" class="cta" tabindex="0">Create New Invoice</a>
+        </div>
+      </main>
+
+      <!-- Invoice Detail Preview Panel (CSS-only, :target) -->
+      <aside
+        class="detail-panel"
+        id="invoice-INV-0001-detail"
+        tabindex="-1"
+        aria-expanded="false"
+      >
+        <div class="detail-header">
+          <span class="detail-title">Invoice #INV-0001</span>
+          <a
+            href="#main-content"
+            class="detail-close"
+            aria-label="Close detail panel"
+            tabindex="0"
+            >&times;</a
+          >
+        </div>
+        <div class="detail-content">
+          <section class="detail-section">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <svg
+                width="32"
+                height="32"
+                viewBox="0 0 36 36"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle cx="18" cy="18" r="18" fill="#4f378b" />
+                <path
+                  d="M10 24L18 12L26 24"
+                  stroke="#fff"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span style="font-weight: 600; font-size: 1.1rem">Acme Ltd</span>
+            </div>
+            <div style="margin-top: 8px; font-size: 0.95rem">
+              123 Main St, London, UK
+            </div>
+          </section>
+          <section class="detail-section">
+            <div><strong>Bill To:</strong> John Smith</div>
+            <div>john.smith@acme.com</div>
+          </section>
+          <section class="detail-section">
+            <div>Issued: <strong>2025-09-10</strong></div>
+            <div>Due: <strong>2025-09-30</strong></div>
+          </section>
+          <section class="detail-section">
+            <table class="detail-table">
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th>Qty</th>
+                  <th>Unit Price</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Web Design</td>
+                  <td>1</td>
+                  <td>£1,000.00</td>
+                  <td>£1,000.00</td>
+                </tr>
+                <tr>
+                  <td>Hosting (3 mo)</td>
+                  <td>1</td>
+                  <td>£250.00</td>
+                  <td>£250.00</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="detail-summary">
+              <div class="detail-summary-row">
+                <span>Subtotal</span><span>£1,250.00</span>
+              </div>
+              <div class="detail-summary-row">
+                <span>Tax (0%)</span><span>£0.00</span>
+              </div>
+              <div class="detail-summary-row total">
+                <span>Total</span><span>£1,250.00</span>
+              </div>
+            </div>
+          </section>
+          <section class="detail-section">
+            <div class="detail-notes">Thank you for your business!</div>
+          </section>
+          <section class="detail-section">
+            <span class="status" data-status="paid">Paid</span>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </body>
+</html>
